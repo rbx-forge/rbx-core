@@ -222,7 +222,9 @@ fn collect_unknown(
 /// A document that does not parse yields nothing: the caller's typed parse
 /// reports that failure, with a line number this cannot produce.
 pub fn unknown_keys(content: &str) -> Vec<UnknownKey> {
-    let Ok(toml::Value::Table(root)) = content.parse::<toml::Value>() else {
+    // A table, not a `toml::Value`: since toml 0.9 the latter parses a single
+    // value, and a whole document would fail and report nothing.
+    let Ok(root) = content.parse::<toml::Table>() else {
         return Vec::new();
     };
 

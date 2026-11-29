@@ -705,9 +705,13 @@ impl LockfileFormat {
         }
         let content = std::fs::read_to_string(path)
             .with_context(|| format!("Failed to read {}", path.display()))?;
-        let mut doc: toml::Value = content
-            .parse()
-            .with_context(|| format!("Failed to parse {}", path.display()))?;
+        // Parsed as a table: since toml 0.9, `str::parse::<toml::Value>()`
+        // reads a single value (`42`, `"x"`), not a document.
+        let mut doc = toml::Value::Table(
+            content
+                .parse::<toml::Table>()
+                .with_context(|| format!("Failed to parse {}", path.display()))?,
+        );
 
         let found = self.read_version(&doc, path)?;
         self.migrate(&mut doc, found, path)?;

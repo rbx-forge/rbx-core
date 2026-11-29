@@ -15,22 +15,25 @@ anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 # rustls with the OS trust store, not native-tls: a prebuilt Linux binary must
 # not depend on the libssl the build machine had. `charset` and `http2` come
-# back by name because dropping the defaults drops them too.
-reqwest = { version = "0.12", default-features = false, features = [
+# back by name because dropping the defaults drops them too. `rustls` checks
+# certificates with the OS verifier (rustls-platform-verifier). `system-proxy`
+# stays off, as in 0.12: the proxy comes from the environment variables only.
+reqwest = { version = "0.13", default-features = false, features = [
     "json",
     "multipart",
     "gzip",
     "charset",
     "http2",
-    "rustls-tls-native-roots",
+    "rustls",
 ] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1"
 # Not "full": no tokio::spawn anywhere. `macros` for the test attributes,
 # `time` for retry backoff, `sync` for the cached lookups.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
-schemars = { version = "0.8", default-features = false, features = ["derive"], optional = true }
+# `std` for the `HashMap` and `PathBuf` impls, which schemars 1 puts behind it.
+schemars = { version = "1", default-features = false, features = ["derive", "std"], optional = true }
 rbx_cookie = { version = "0.1", default-features = false }
 blake3 = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
