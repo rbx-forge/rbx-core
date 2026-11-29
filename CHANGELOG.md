@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Changed
 
 - Breaking: reqwest moves from 0.12 to 0.13. Every reqwest type in the API is now the 0.13 one: the `reqwest::Client` that `api::build_client` and `api::build_client_with_user_agent` return, the `RequestBuilder` and `Response` that `api::send_with_csrf` and the retry functions take and give back, and the `StatusCode` of `api::ApiError`, `api::Refusal`, `api::api_status`, `api::is_api_status` and `api::roblox_error`. A dependent moves to reqwest 0.13 with this release, or ends up with two reqwest crates whose types do not mix. TLS is still rustls over the OS trust store, now checked by the OS verifier (`rustls-platform-verifier`) rather than with the roots read out of the store, and the crypto provider is aws-lc-rs rather than ring, which is what reqwest 0.13 builds rustls with. The proxy still comes from the environment variables only: reqwest's `system-proxy` feature stays off.
