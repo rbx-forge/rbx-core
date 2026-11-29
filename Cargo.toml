@@ -27,6 +27,11 @@ reqwest = { version = "0.13", default-features = false, features = [
     "rustls",
 ] }
 serde = { version = "1", features = ["derive"] }
+# Not used directly. reqwest's `rustls` builds on aws-lc-rs, whose C build needs
+# NASM on x86_64 Windows and panics without it. `prebuilt-nasm` links the
+# objects aws-lc-sys ships instead; features unify, so every tool built on
+# rbx-core builds on a Windows machine with no NASM installed.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 serde_json = "1"
 toml = "1"
 # Not "full": no tokio::spawn anywhere. `macros` for the test attributes,

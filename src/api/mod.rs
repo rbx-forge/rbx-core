@@ -56,7 +56,11 @@ pub fn build_client() -> Client {
         .timeout(DEFAULT_REQUEST_TIMEOUT)
         .redirect(redirect::same_origin())
         .build()
-        .expect("reqwest::Client::builder should not fail on standard config")
+        // The one failure left on a standard config is the TLS setup: on Linux
+        // the OS verifier refuses to start with an empty CA store.
+        .unwrap_or_else(|e| {
+            panic!("cannot set up HTTPS: {e}. On Linux, install the ca-certificates package")
+        })
 }
 
 /// Like [`build_client`] but with a fixed `User-Agent`. Crates that hit the
