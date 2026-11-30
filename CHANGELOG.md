@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
 
 - `cookie`: the run's `.ROBLOSECURITY` cookie, kept current when Roblox rotates it. Roblox may answer a request with a `Set-Cookie: .ROBLOSECURITY=...` (announced for 2026-05-01), and a client that keeps sending the old value can be refused later. Cookie resolution (`env::resolve_cookie`, so `GlobalFlags::resolve_cookie` too) holds the value it returns, `session::cookie_header` builds the header from the held value, rotation applied, and `cookie::observe` takes a rotated value from a response. The retry functions, `api::send_with_csrf` and the session check observe every response themselves, so a tool that builds its `Cookie` header with `session::cookie_header` inside its request closure sends the new value from the next request on. A tool that sends a cookie request with a bare `send()` calls `cookie::observe` on the response. The first rotation of a run prints one warning on stderr: a cookie from `--cookie` or `RBX_COOKIE` will expire and has to be replaced, and one read from Roblox Studio is renewed by Studio. The value itself is never printed, logged, or written anywhere, Studio's credential store included. A `Set-Cookie` is taken only from a Roblox host or a loopback address, and one that deletes the cookie (empty value, `Max-Age` of zero) is ignored.
