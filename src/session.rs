@@ -176,16 +176,16 @@ pub async fn check_with_host(client: &Client, cookie: &str, host: &str) -> Sessi
 
 async fn ask(client: &Client, cookie: &str, host: &str) -> Session {
     let url = format!("{host}/v1/users/authenticated");
-    let response = match client
-        .get(&url)
-        .header(header::COOKIE, cookie_header(cookie))
-        .send()
-        .await
+    let response = match crate::cookie::send(
+        client
+            .get(&url)
+            .header(header::COOKIE, cookie_header(cookie)),
+    )
+    .await
     {
         Ok(response) => response,
         Err(e) => return Session::Unknown(format!("{host} was not reached: {e}")),
     };
-    crate::cookie::observe(&response);
 
     let status = response.status();
     // 401 is the only status that means "this session is over". Everything

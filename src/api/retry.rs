@@ -154,7 +154,7 @@ where
             async move {
                 let request = request?;
                 let sent_to = request.url().clone();
-                let response = client.execute(request).await?;
+                let response = crate::cookie::execute(&client, request).await?;
                 redirected.store(response.url() != &sent_to, Ordering::Relaxed);
                 Ok(response)
             }
@@ -305,7 +305,6 @@ where
     loop {
         match make_request().await {
             Ok(response) => {
-                crate::cookie::observe(&response);
                 let status = response.status();
                 if status.is_success() {
                     return Ok(response);
