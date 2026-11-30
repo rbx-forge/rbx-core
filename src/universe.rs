@@ -66,9 +66,9 @@ pub async fn root_place_id(
     let info: DevelopUniverse = execute_json(|| async {
         let mut req = client.get(&url);
         if let Some(c) = cookie {
-            req = req.header(reqwest::header::COOKIE, c);
+            req = req.header(reqwest::header::COOKIE, crate::cookie::header(c));
         }
-        Ok(req.send().await?)
+        Ok(crate::cookie::send(req).await?)
     })
     .await
     .with_context(|| format!("Failed to resolve the root place of universe {universe_id}"))?;
@@ -115,9 +115,9 @@ pub async fn list_places(
         let page: DevelopPlacesPage = execute_json(|| async {
             let mut req = client.get(&url);
             if let Some(c) = cookie {
-                req = req.header(reqwest::header::COOKIE, c);
+                req = req.header(reqwest::header::COOKIE, crate::cookie::header(c));
             }
-            Ok(req.send().await?)
+            Ok(crate::cookie::send(req).await?)
         })
         .await
         .with_context(|| format!("Failed to list places for universe {universe_id}"))?;
@@ -157,7 +157,7 @@ pub async fn list_places(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wiremock::matchers::{method, path, query_param, query_param_is_missing};
+    use wiremock::matchers::{header, method, path, query_param, query_param_is_missing};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const UNIVERSE: u64 = 9876543210;
@@ -203,6 +203,45 @@ mod tests {
         assert!(places[0].is_root);
         assert_eq!(places[1].id, 222);
         assert!(!places[1].is_root);
+    }
+
+    /// A pasted value goes out as a `.ROBLOSECURITY=` header on both calls,
+    /// built by the cookie module like every other cookie request.
+    #[tokio::test]
+    async fn a_pasted_cookie_is_sent_as_a_roblosecurity_header() {
+        let _lock = crate::cookie::test_lock();
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path(format!("/v1/universes/{UNIVERSE}")))
+            .and(header("cookie", ".ROBLOSECURITY=PASTED"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({ "rootPlaceId": ROOT })),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path(format!("/v1/universes/{UNIVERSE}/places")))
+            .and(header("cookie", ".ROBLOSECURITY=PASTED"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": [{ "id": ROOT, "name": "Start" }],
+                "nextPageCursor": null
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let places = list_places(
+            &reqwest::Client::new(),
+            &base(&server),
+            Some("PASTED"),
+            UNIVERSE,
+        )
+        .await
+        .expect("listing should succeed");
+
+        assert_eq!(places[0].id, ROOT);
     }
 
     /// The case that makes seeding the root necessary rather than tidy: some

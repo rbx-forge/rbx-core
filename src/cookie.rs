@@ -261,8 +261,9 @@ fn rotated_value(set_cookie: &str, now: i64) -> Option<&str> {
 /// Read a cookie date (RFC 6265 section 5.1.1) into Unix seconds.
 ///
 /// Lenient as the RFC asks: the tokens can come in any order and with any
-/// delimiters, so `Thu, 01 Jan 1970 00:00:00 GMT` and the older
-/// `Thursday, 01-Jan-70 00:00:00 GMT` both read.
+/// delimiters, so `Thu, 01 Jan 1970 00:00:00 GMT`, the older
+/// `Thursday, 01-Jan-70 00:00:00 GMT` and `Thu, 01 Jan 1970 00:00:00GMT` all
+/// read.
 fn cookie_date(text: &str) -> Option<i64> {
     let (mut time, mut day, mut month, mut year) = (None, None, None, None);
     for token in text
@@ -270,7 +271,14 @@ fn cookie_date(text: &str) -> Option<i64> {
         .filter(|t| !t.is_empty())
     {
         if time.is_none() && token.contains(':') {
-            let mut hms = token.split(':').map(|n| n.parse::<i64>().ok());
+            // The RFC lets anything that is not a digit follow the time, so
+            // `00:00:00GMT` arrives as one token: read only its leading
+            // digits and colons.
+            let hms_text = token
+                .split(|c: char| !c.is_ascii_digit() && c != ':')
+                .next()
+                .unwrap_or_default();
+            let mut hms = hms_text.split(':').map(|n| n.parse::<i64>().ok());
             if let (Some(Some(h)), Some(Some(m)), Some(Some(s)), None) =
                 (hms.next(), hms.next(), hms.next(), hms.next())
             {
@@ -347,6 +355,9 @@ pub fn hold(raw: &str, source: CookieSource) {
 
 /// Stop holding the run's cookie. For a test that held one, so the tests
 /// after it start from nothing.
+///
+/// Test support only, hidden from the docs: a tool never needs it.
+#[doc(hidden)]
 pub fn release() {
     HOLDER.release();
 }
@@ -358,6 +369,10 @@ pub fn release() {
 /// parallel, so a test that holds `A` while another holds `B` would see its
 /// cookie replaced halfway. Every test that holds a cookie, directly or
 /// through `env::resolve_cookie`, takes the lock first.
+///
+/// Test support only, hidden from the docs. Public because the tests of the
+/// tools built on rbx-core take it too.
+#[doc(hidden)]
 #[must_use = "the lock is released as soon as the guard is dropped"]
 pub struct TestLock {
     _guard: std::sync::MutexGuard<'static, ()>,
@@ -379,6 +394,9 @@ static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// Take the [`TestLock`]: wait for any other test holding a cookie, start
 /// from no cookie held, and release it again when the guard is dropped.
+///
+/// Test support only, hidden from the docs.
+#[doc(hidden)]
 pub fn test_lock() -> TestLock {
     let guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     HOLDER.release();
@@ -566,6 +584,30 @@ mod tests {
             Some(4_102_444_800)
         );
         assert_eq!(cookie_date("tomorrow"), None);
+    }
+
+    #[test]
+    fn a_time_glued_to_its_zone_still_reads_and_still_deletes() {
+        assert_eq!(cookie_date("Thu, 01 Jan 1970 00:00:00GMT"), Some(0));
+        assert_eq!(
+            cookie_date("Sun, 06 Nov 1994 08:49:37GMT"),
+            Some(784_111_777)
+        );
+        let now = unix_now();
+        assert_eq!(
+            rotated_value(
+                ".ROBLOSECURITY=deleted; expires=Thu, 01 Jan 1970 00:00:00GMT",
+                now
+            ),
+            None
+        );
+        assert_eq!(
+            rotated_value(
+                ".ROBLOSECURITY=V; expires=Fri, 01 Jan 2100 00:00:00GMT",
+                now
+            ),
+            Some("V")
+        );
     }
 
     #[test]

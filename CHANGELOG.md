@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- `api::present_api_key(key)` gives the key a `GlobalFlags`-style option really carries: `None` when none was passed, and also when the value is empty or only whitespace. A tool that picks a backend by whether a key is present asks it instead of `is_some()`.
+
+### Changed
+
+- `cookie::release`, `cookie::test_lock` and `cookie::TestLock` are hidden from the docs. They stay public, for the tests of the tools built on rbx-core, and are test support only.
+
+### Fixed
+
+- `api::require_api_key` treats an empty or whitespace key as no key. `RBX_API_KEY=` set without a value now gives the "API key required" error instead of a request sent with an empty `x-api-key`, which Roblox refused with a 401.
+- `universe::root_place_id` and `universe::list_places` build their `Cookie` header with `cookie::header` and send with `cookie::send`, like every other cookie request. A pasted value goes out with its `.ROBLOSECURITY=` prefix, the held cookie's rotation is applied, and a rotation in their answer is followed.
+- A `Set-Cookie` whose `Expires` glues the time to the zone (`00:00:00GMT`, which RFC 6265 allows) is read. A deletion written that way was taken for a rotation.
+- rbx-core's own `env::resolve_cookie` tests take the cookie test lock, so they no longer race the other tests that hold a cookie.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added
