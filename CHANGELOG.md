@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-30
+
 ### Added
 
 - `env::cookie_refused(explicit)` and `GlobalFlags::cookie_refused()` say whether `--cookie` / `RBX_COOKIE` is set and empty, the explicit "no cookie". A tool that needs a cookie and resolves none asks it to pick `session::EMPTY_COOKIE` over its usual "sign in to Studio" error.
