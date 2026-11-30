@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
+### Added
+
+- `cookie::send(request)` sends a request and, when it carried the held cookie, takes a rotated value from the answer. `cookie::execute(client, request)` does the same for a request already built. A request built inside an `api::execute_with_retry` closure is sent with `cookie::send` in that closure, so the retry after a rotation carries the new value.
+- `cookie::release()` stops holding the run's cookie, and `cookie::test_lock()` serialises the tests of one binary that hold a cookie and releases it when dropped: the holder is process-wide and `cargo test` runs tests in parallel.
+
+### Changed
+
+- Breaking: `cookie::observe` and `cookie::observe_headers` are gone, replaced by `cookie::send`. They took a rotation from any answer of a Roblox host, including one to a request that carried no cookie or another one. A rotation is now taken only from the answer to a request that sent the held cookie, before or after its rotation. `CookieHolder::observe` takes the value that was sent.
+- The retry functions no longer read a rotation from every answer: they cannot see the request. `api::send_with_csrf`, `api::execute_create_with_retry_policy` and the session check send through `cookie::execute` and still do.
+- A cookie passed as a whole `Cookie` header (`a=b; .ROBLOSECURITY=<value>`), or with the name in another case or spaced out, is reduced to its `.ROBLOSECURITY` value instead of gaining a second prefix.
+- The warning for a cookie read from Roblox Studio no longer says that Studio renews its own session, which is not verified: it says the cookie may expire, and to sign in to Studio again if requests start failing.
+
+### Fixed
+
+- A `Set-Cookie` that deletes `.ROBLOSECURITY` with an `Expires` in the past (`.ROBLOSECURITY=deleted; expires=Thu, 01 Jan 1970 00:00:00 GMT`) is no longer taken for a rotation. `Max-Age` wins when both are there, and an `Expires` that cannot be read is ignored, as RFC 6265 says.
+- The docs of `CookieHolder` say that the current value is kept as it is, in memory, for the run: only the starting value is kept as a hash. They also name the one-cookie limit and what happens when two requests in flight are answered with different rotations.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

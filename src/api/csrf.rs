@@ -87,11 +87,9 @@ where
             req = req.header("x-csrf-token", t);
         }
 
-        let response = req
-            .send()
+        let response = crate::cookie::send(req)
             .await
             .map_err(|e| CsrfError::Transport(e.into()))?;
-        crate::cookie::observe(&response);
         let status = response.status();
         if status.is_success() || status == StatusCode::NO_CONTENT {
             return Ok(response);
