@@ -113,12 +113,11 @@ impl Session {
 /// `.ROBLOSECURITY=` prefix, users paste the value with or without it. Shared
 /// so the check and the calls it vouches for send byte-identical headers:
 /// validating one form and then sending another would vouch for nothing.
+///
+/// When Roblox has rotated the run's cookie, the header carries the new value
+/// (see [`crate::cookie`]), so build it per request rather than once per run.
 pub fn cookie_header(raw: &str) -> String {
-    if raw.starts_with(".ROBLOSECURITY=") {
-        raw.to_string()
-    } else {
-        format!(".ROBLOSECURITY={raw}")
-    }
+    crate::cookie::header(raw)
 }
 
 /// Verdicts already reached in this process, keyed by cookie and host.
@@ -186,6 +185,7 @@ async fn ask(client: &Client, cookie: &str, host: &str) -> Session {
         Ok(response) => response,
         Err(e) => return Session::Unknown(format!("{host} was not reached: {e}")),
     };
+    crate::cookie::observe(&response);
 
     let status = response.status();
     // 401 is the only status that means "this session is over". Everything

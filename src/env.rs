@@ -169,6 +169,7 @@ fn studio_cookie() -> Option<String> {
 /// and prints the same notice as one built on `GlobalFlags`.
 pub fn resolve_cookie(explicit: Option<&str>, no_auto: bool, standing_yes: bool) -> Option<String> {
     if let Some(c) = explicit {
+        crate::cookie::hold(c, crate::cookie::CookieSource::Explicit);
         return Some(c.to_string());
     }
     if no_auto {
@@ -179,6 +180,7 @@ pub fn resolve_cookie(explicit: Option<&str>, no_auto: bool, standing_yes: bool)
         return None;
     }
     announce_auto_cookie();
+    crate::cookie::hold(&cookie, crate::cookie::CookieSource::Studio);
     Some(cookie)
 }
 
