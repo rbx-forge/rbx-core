@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-30
+
 ### Added
 
 - `api::present_api_key(key)` gives the key a `GlobalFlags`-style option really carries: `None` when none was passed, and also when the value is empty or only whitespace. A tool that picks a backend by whether a key is present asks it instead of `is_some()`.
