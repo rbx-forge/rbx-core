@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `env::cookie_refused(explicit)` and `GlobalFlags::cookie_refused()` say whether `--cookie` / `RBX_COOKIE` is set and empty, the explicit "no cookie". A tool that needs a cookie and resolves none asks it to pick `session::EMPTY_COOKIE` over its usual "sign in to Studio" error.
+
+### Fixed
+
+- An empty or blank `RBX_COOKIE=` (or `--cookie ""`, or a bare `.ROBLOSECURITY=`) resolves to no cookie. `resolve_cookie` returned it as `Some("")`, which a tool could send as a `.ROBLOSECURITY=` header with no value. It still stops the chain before the Studio lookup, as documented, even with `--auto-cookie`.
+- `session::EMPTY_COOKIE` no longer speaks of writing fields, and says that the empty value keeps a signed-in Studio out. The session check treats a bare `.ROBLOSECURITY=` as empty too.
+
 ## [0.5.1] - 2026-11-30
 
 ### Added

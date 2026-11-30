@@ -92,7 +92,7 @@ impl Held {
 /// header copied from a browser (`a=b; .ROBLOSECURITY=<value>`). When some
 /// `;`-separated pair is named `.ROBLOSECURITY` (any case, spaces around it
 /// allowed), its value is the cookie; otherwise the whole input, trimmed, is.
-fn strip(raw: &str) -> &str {
+pub(crate) fn strip(raw: &str) -> &str {
     raw.split(';')
         .filter_map(|pair| pair.split_once('='))
         .find(|(name, _)| name.trim().eq_ignore_ascii_case(NAME))

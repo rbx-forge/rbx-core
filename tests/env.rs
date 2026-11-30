@@ -51,10 +51,13 @@ fn defaults_and_env_vars() {
     // sentence points people at controls that do nothing.
     unsafe { std::env::set_var("RBX_COOKIE", "") };
     let cli = parse(&[]);
-    assert_eq!(
-        cli.global.resolve_cookie().as_deref(),
-        Some(""),
+    assert!(
+        cli.global.cookie_refused(),
         "an empty RBX_COOKIE is an explicit answer, not an unset variable"
+    );
+    assert!(
+        cli.global.resolve_cookie().is_none(),
+        "an empty RBX_COOKIE is no cookie: nothing to send, and no Studio lookup"
     );
     unsafe { std::env::remove_var("RBX_COOKIE") };
 
