@@ -78,10 +78,45 @@ pub fn build_client_with_user_agent(user_agent: &str) -> Client {
         .unwrap_or_else(|_| build_client())
 }
 
+/// The key a `GlobalFlags`-style option really carries: `None` when no key
+/// was passed, and also when the value is empty or only whitespace.
+///
+/// `RBX_API_KEY=` in a shell profile or a CI file sets the variable without
+/// giving a key, and clap reads it as `Some("")`. Taken at face value, a tool
+/// that picks its backend by whether a key is present picks Open Cloud and
+/// then fails on a 401 that names no cause the user can see. Ask this
+/// instead of `is_some()`.
+pub fn present_api_key(api_key: Option<&str>) -> Option<&str> {
+    api_key.filter(|key| !key.trim().is_empty())
+}
+
 /// Resolve the `x-api-key` header value from a `GlobalFlags`-style optional
-/// key. Returns an actionable error when missing.
+/// key. Returns an actionable error when missing, empty or only whitespace
+/// (see [`present_api_key`]).
 pub fn require_api_key(api_key: Option<&str>) -> Result<&str> {
-    api_key.ok_or_else(|| {
+    present_api_key(api_key).ok_or_else(|| {
         anyhow::anyhow!("Roblox Open Cloud API key required. Pass --api-key or set RBX_API_KEY.")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_or_blank_key_is_no_key() {
+        for blank in ["", " ", "\t", "\n", "  \r\n "] {
+            assert_eq!(present_api_key(Some(blank)), None, "{blank:?}");
+            let err = require_api_key(Some(blank)).unwrap_err().to_string();
+            assert!(err.contains("API key required"), "{blank:?}: {err}");
+        }
+        assert_eq!(present_api_key(None), None);
+        assert!(require_api_key(None).is_err());
+    }
+
+    #[test]
+    fn a_real_key_is_passed_through_untouched() {
+        assert_eq!(present_api_key(Some("aaaaBBBB")), Some("aaaaBBBB"));
+        assert_eq!(require_api_key(Some("aaaaBBBB")).unwrap(), "aaaaBBBB");
+    }
 }

@@ -611,7 +611,11 @@ mod tests {
         STUDIO.with(|s| s.get().map(str::to_string))
     }
 
+    /// Run `body` with `cookie` as the Studio session. Takes the cookie test
+    /// lock first: `resolve_cookie` holds what it resolves, and the holder is
+    /// shared with every other test in this binary.
     fn with_studio_cookie<T>(cookie: Option<&'static str>, body: impl FnOnce() -> T) -> T {
+        let _lock = crate::cookie::test_lock();
         STUDIO.with(|s| s.set(cookie));
         let out = body();
         STUDIO.with(|s| s.set(None));
