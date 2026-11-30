@@ -16,6 +16,7 @@ rbx-core = { git = "https://github.com/rbx-forge/rbx-core", tag = "v0.1.0" }
 | `env` | `GlobalFlags`, a clap `Args` group to flatten into a tool's CLI; env, place and universe resolution; the cookie chain |
 | `places` | `rbxplace.toml`: envs, places, groups, owner |
 | `api` | The HTTP client builder, retry on 429, 5xx and transient network errors, CSRF handling, error types that keep the status |
+| `cookie` | The run's `.ROBLOSECURITY` value, kept current when Roblox rotates it with a `Set-Cookie` |
 | `session` | Checking a cookie's session before a write, and naming the account |
 | `confirm` | Prompts that refuse cleanly without a terminal |
 | `output` | One JSON document on stdout, notes on stderr |

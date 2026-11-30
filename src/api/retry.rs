@@ -305,6 +305,7 @@ where
     loop {
         match make_request().await {
             Ok(response) => {
+                crate::cookie::observe(&response);
                 let status = response.status();
                 if status.is_success() {
                     return Ok(response);

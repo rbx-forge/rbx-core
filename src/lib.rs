@@ -20,6 +20,8 @@
 //!   so `--json` means the same thing everywhere.
 //! - [`users`] : turn `156`, `@name` or a pasted profile link into a user id.
 //!   Shared because every command that acts on a player needs it.
+//! - [`cookie`] : the run's `.ROBLOSECURITY` value, kept current when Roblox
+//!   rotates it with a `Set-Cookie`.
 //! - [`session`] : one `users/authenticated` call, cached per process, so a
 //!   command that is about to write with the cookie finds out first that the
 //!   session is over.
@@ -32,6 +34,7 @@
 
 pub mod api;
 pub mod confirm;
+pub mod cookie;
 pub mod env;
 pub mod fs_name;
 pub mod generated;
