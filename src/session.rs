@@ -45,16 +45,20 @@ pub const EXPIRED_SESSION: &str =
      applied. Renew it (sign in to Roblox Studio again, or pass a fresh --cookie / set \
      RBX_COOKIE) then re-run.";
 
-/// What a tool says when the cookie is present but empty.
+/// What a tool says when the cookie it needs was set empty.
 ///
-/// `RBX_COOKIE=` is an explicit "no cookie" that resolution deliberately keeps
-/// as an answer rather than an absence, so it arrives here as a `Some("")`.
-/// Sending it and reading back a refusal would report an expired session,
-/// which is the one thing it is not.
+/// `RBX_COOKIE=` is an explicit "no cookie": resolution answers `None` for it
+/// without looking for Studio, and [`crate::env::cookie_refused`] tells it
+/// apart from a cookie that is merely missing. A tool that needs one says
+/// this, because the usual "sign in to Studio" would not help: the empty
+/// value keeps Studio out. [`check`] also answers [`Session::Empty`] for an
+/// empty value rather than sending it, since a refusal read back from Roblox
+/// would report an expired session, which is the one thing it is not.
 pub const EMPTY_COOKIE: &str =
-    "the Roblox session cookie is empty. RBX_COOKIE= (or --cookie \"\") means \"no cookie\", and \
-     this command writes fields that need one. Set RBX_COOKIE to a real value, pass --cookie, or \
-     sign in to Roblox Studio and drop RBX_COOKIE so it can be detected.";
+    "the Roblox session cookie is empty. RBX_COOKIE= (or --cookie \"\") means \"no cookie\", \
+     and a signed-in Roblox Studio is not looked up either, but this command needs one. Set \
+     RBX_COOKIE to a real value, pass --cookie, or sign in to Roblox Studio and unset RBX_COOKIE \
+     so it can be detected.";
 
 /// The account a cookie signs in as.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -154,7 +158,7 @@ pub async fn check(client: &Client, cookie: &str) -> Session {
 /// Production code calls `check`.
 #[doc(hidden)]
 pub async fn check_with_host(client: &Client, cookie: &str, host: &str) -> Session {
-    if cookie.trim().is_empty() {
+    if crate::cookie::strip(cookie).is_empty() {
         return Session::Empty;
     }
 
@@ -238,7 +242,7 @@ pub async fn known_account(cookie: &str) -> Option<SessionAccount> {
 /// mock. Production code calls `known_account`.
 #[doc(hidden)]
 pub async fn known_account_with_host(cookie: &str, host: &str) -> Option<SessionAccount> {
-    if cookie.trim().is_empty() {
+    if crate::cookie::strip(cookie).is_empty() {
         return None;
     }
     let verdicts = VERDICTS.lock().await;

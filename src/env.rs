@@ -167,8 +167,19 @@ fn studio_cookie() -> Option<String> {
 /// Still one chain rather than two: `GlobalFlags` calls this, so a binary
 /// that declares its own flags asks the same question, takes the same refusals
 /// and prints the same notice as one built on `GlobalFlags`.
+///
+/// An explicit value that carries no cookie (`RBX_COOKIE=`, `--cookie ""`,
+/// only whitespace, or a bare `.ROBLOSECURITY=`) is the documented "no
+/// cookie": it resolves to `None` and stops the chain there, so the Studio
+/// lookup is not reached either. It used to come back as `Some("")`, which a
+/// tool could then send as `.ROBLOSECURITY=` with nothing after it. A tool
+/// that needs a cookie and gets `None` asks [`cookie_refused`] to tell this
+/// case apart, and says [`crate::session::EMPTY_COOKIE`].
 pub fn resolve_cookie(explicit: Option<&str>, no_auto: bool, standing_yes: bool) -> Option<String> {
     if let Some(c) = explicit {
+        if cookie_refused(Some(c)) {
+            return None;
+        }
         crate::cookie::hold(c, crate::cookie::CookieSource::Explicit);
         return Some(c.to_string());
     }
@@ -182,6 +193,17 @@ pub fn resolve_cookie(explicit: Option<&str>, no_auto: bool, standing_yes: bool)
     announce_auto_cookie();
     crate::cookie::hold(&cookie, crate::cookie::CookieSource::Studio);
     Some(cookie)
+}
+
+/// Whether the explicit value says "no cookie": it is there, and carries no
+/// `.ROBLOSECURITY` value once trimmed.
+///
+/// [`resolve_cookie`] answers `None` both for this and for "nothing found",
+/// so a tool that needs a cookie asks this to pick its error: here the way out
+/// is to give `RBX_COOKIE` a value or unset it, not to sign in to Studio,
+/// which this value deliberately keeps out of the run.
+pub fn cookie_refused(explicit: Option<&str>) -> bool {
+    explicit.is_some_and(|c| crate::cookie::strip(c).is_empty())
 }
 
 /// Cross-cutting CLI flags. Every flag here is `global = true` so it can be
@@ -407,6 +429,12 @@ impl GlobalFlags {
             self.no_auto_cookie,
             self.auto_cookie,
         )
+    }
+
+    /// Whether `--cookie` / `RBX_COOKIE` is set and empty, the explicit "no
+    /// cookie". See [`cookie_refused`].
+    pub fn cookie_refused(&self) -> bool {
+        cookie_refused(self.cookie.as_deref())
     }
 
     /// What `--env` names, resolved against `rbxplace.toml`.
@@ -787,6 +815,50 @@ mod tests {
         assert!(unset.contains("cookie: None"), "got {unset}");
     }
 
+    /// `RBX_COOKIE=` is the documented "no cookie". It must not come back as a
+    /// cookie (a tool would send `.ROBLOSECURITY=` with nothing after it), and
+    /// it must still keep a signed-in Studio out, even with the standing yes:
+    /// the notice names it as a way to refuse.
+    #[test]
+    fn an_empty_explicit_cookie_is_no_cookie_and_keeps_studio_out() {
+        for blank in [
+            "",
+            "   ",
+            "\t\n",
+            ".ROBLOSECURITY=",
+            " .ROBLOSECURITY = ; a=b",
+        ] {
+            for (no_auto, yes) in [(false, false), (false, true), (true, false)] {
+                let global = GlobalFlags {
+                    cookie: Some(blank.to_string()),
+                    no_auto_cookie: no_auto,
+                    auto_cookie: yes,
+                    ..flags()
+                };
+                with_studio_cookie(Some("from-studio"), || {
+                    assert!(global.cookie_refused(), "{blank:?}");
+                    assert_eq!(
+                        global.resolve_cookie(),
+                        None,
+                        "{blank:?} no_auto={no_auto} yes={yes}"
+                    );
+                });
+            }
+        }
+    }
+
+    /// Only a value that carries no cookie is a refusal. Nothing passed is not
+    /// one, and neither is a real value.
+    #[test]
+    fn only_an_empty_value_is_a_refusal() {
+        assert!(!cookie_refused(None));
+        assert!(!cookie_refused(Some("abc")));
+        assert!(!cookie_refused(Some(".ROBLOSECURITY=abc")));
+        assert!(cookie_refused(Some("")));
+        assert!(cookie_refused(Some("  ")));
+        assert!(!flags().cookie_refused());
+    }
+
     #[test]
     fn nothing_anywhere_resolves_to_nothing() {
         with_studio_cookie(None, || {
@@ -800,7 +872,7 @@ mod tests {
     #[test]
     fn the_free_function_and_the_method_agree_everywhere() {
         for studio in [None, Some("from-studio")] {
-            for explicit in [None, Some("from-flag")] {
+            for explicit in [None, Some("from-flag"), Some("")] {
                 for (no_auto, yes) in [(false, false), (false, true), (true, false)] {
                     let global = GlobalFlags {
                         cookie: explicit.map(str::to_string),
