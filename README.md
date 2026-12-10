@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Development has moved to [rbx-forge/kaji](https://github.com/rbx-forge/kaji/tree/main/tools/rbx-core).** This repository is archived. Its releases and documentation stay online, so existing installs and links keep working; new releases are published from kaji.
+
 # rbx-core
 
 The library the rbx-forge command-line tools share: `rbxplace.toml` resolution, the global flags (`--api-key`, `--cookie`, `--env`, `--place`, `--universe-id`, `--place-id`), the Open Cloud HTTP client with its retry policy, the opt-in Studio cookie, and the write-or-check plumbing behind every `--check`.
